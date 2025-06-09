@@ -1,5 +1,3 @@
-require "stemmify"
-
 namespace :ingredients do
   desc "Generate list of simplified ingredients from recipes"
   task extract: :environment do
