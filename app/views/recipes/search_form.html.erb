@@ -1,2 +1,134 @@
 <h1>Find Recipes by Ingredients</h1>
 
+
+<form action="<%= search_recipes_path %>" method="get">
+ <label for="ingredients">Ingredients (type and select or press Enter):</label>
+ <input type="text" id="ingredient-input" placeholder="Start typing an ingredient..." autocomplete="off">
+ <div id="selected-ingredients" style="display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px;"></div>
+
+
+ <input type="hidden" name="ingredients" id="hidden-ingredients">
+ <br><br>
+ <input type="submit" value="Search Recipes">
+</form>
+
+
+<ul id="autocomplete-results" style="border: 1px solid #ccc; display: none; position: absolute; background: white; list-style: none; max-height: 200px; overflow-y: auto; z-index: 10;"></ul>
+
+
+<script>
+ function initIngredientSearchForm() {
+   const input = document.getElementById('ingredient-input');
+   const selectedContainer = document.getElementById('selected-ingredients');
+   const hiddenInput = document.getElementById('hidden-ingredients');
+   const resultsList = document.getElementById('autocomplete-results');
+
+
+   if (!input || !selectedContainer || !hiddenInput || !resultsList) return;
+
+
+   let ingredients = [];
+   fetch('/parsed_ingredients.json')
+     .then(res => res.json())
+     .then(data => {
+       ingredients = data.ingredients.map(i => i.toLowerCase());
+     })
+     .catch(err => console.error('Failed to load ingredients list:', err));
+
+
+   const selected = [];
+
+
+   function addSelectedIngredient(ingredient) {
+     if (!selected.includes(ingredient)) {
+       selected.push(ingredient);
+       const tag = document.createElement('span');
+       tag.textContent = ingredient + ' ✕';
+       tag.style.marginRight = '10px';
+       tag.style.cursor = 'pointer';
+       tag.dataset.value = ingredient;
+
+
+       tag.addEventListener('click', () => {
+         const index = selected.indexOf(tag.dataset.value);
+         if (index !== -1) {
+           selected.splice(index, 1);
+           tag.remove();
+           updateHiddenInput();
+         }
+       });
+
+
+       selectedContainer.appendChild(tag);
+       updateHiddenInput();
+     }
+   }
+
+
+   function updateHiddenInput() {
+     hiddenInput.value = selected.join(',');
+   }
+
+
+   input.addEventListener('keydown', (e) => {
+     if (e.key === 'Enter') {
+       e.preventDefault();
+       const value = input.value.trim().toLowerCase();
+       if (value !== '') {
+         addSelectedIngredient(value);
+         input.value = '';
+         resultsList.style.display = 'none';
+       }
+     }
+   });
+
+
+   input.addEventListener('input', () => {
+     const query = input.value.toLowerCase();
+     resultsList.innerHTML = '';
+     if (!query) {
+       resultsList.style.display = 'none';
+       return;
+     }
+
+
+     const matches = ingredients.filter(i => i.includes(query)).slice(0, 10);
+     matches.forEach(match => {
+       const li = document.createElement('li');
+       li.textContent = match;
+       li.style.cursor = 'pointer';
+       li.style.padding = '4px';
+       li.onclick = () => {
+         addSelectedIngredient(match);
+         input.value = '';
+         resultsList.style.display = 'none';
+       };
+       resultsList.appendChild(li);
+     });
+
+
+     resultsList.style.display = matches.length ? 'block' : 'none';
+   });
+
+
+   document.querySelector('form').addEventListener('submit', () => {
+     const current = input.value.trim().toLowerCase();
+     if (current && !selected.includes(current)) {
+       selected.push(current);
+       updateHiddenInput();
+     }
+   });
+ }
+
+
+ window.addEventListener('pageshow', function (event) {
+   if (event.persisted) {
+     window.location.reload();
+   }
+ });
+
+
+ initIngredientSearchForm();
+</script>
+
+

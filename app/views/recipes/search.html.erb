@@ -1,2 +1,62 @@
 <h1>Search Results</h1>
 
+
+<div style="margin: 10px 0;">
+ <a href="<%= root_path %>" data-turbolinks="false" style="
+   display: inline-block;
+   padding: 10px 16px;
+   background-color: #1d70b8;
+   color: white;
+   text-decoration: none;
+   border-radius: 4px;
+   font-weight: bold;
+ ">
+   🔍 New Search
+ </a>
+</div>
+
+
+<div style="background: #f0f4ff; border-left: 5px solid #1d70b8; padding: 15px 20px; margin-bottom: 20px; font-size: 1.1em; color: #003366;">
+ 📌 <strong>Looking for directions?</strong><br>
+ This app doesn't include cooking instructions. If you find a recipe you like, simply copy the title and search for it on
+ <a href="https://www.allrecipes.com/" target="_blank" rel="noopener noreferrer" style="color: #1d70b8; text-decoration: underline;">
+   AllRecipes.com
+ </a>.
+</div>
+<p><strong>Found <%= @recipes.size %> matching <%= "recipe".pluralize(@recipes.size) %>!</strong></p>
+
+
+<% @recipes.each do |result| %>
+ <% recipe = result[:recipe] %>
+ <% matched_normalized = result[:matched_normalized] %>
+
+
+ <div style="border: 1px solid #ccc; padding: 10px; margin-bottom: 20px;">
+   <h2><%= recipe.title %></h2>
+
+
+   <% if recipe.image.present? %>
+     <% image_url = recipe.image %>
+     <% image_url = CGI.unescape(image_url.split('url=').last) if image_url.include?('url=') %>
+     <img src="<%= image_url %>" alt="<%= recipe.title %>" style="max-width: 300px; height: auto;">
+   <% end %>
+
+
+   <p><strong>Rating:</strong> <%= recipe.ratings %></p>
+   <p><strong>Match Count:</strong> <%= result[:match_count] %></p>
+
+
+   <p><strong>Ingredients:</strong></p>
+   <ul>
+     <% recipe.ingredients.each do |ingredient| %>
+       <% normalized = ingredient.downcase.gsub('-', ' ').gsub(/[^a-z0-9\s]/i, '').strip %>
+       <% if matched_normalized.include?(normalized) %>
+         <li><strong style="color: green;"><%= ingredient %></strong></li>
+       <% else %>
+         <li><%= ingredient %></li>
+       <% end %>
+     <% end %>
+   </ul>
+ </div>
+<% end %>
+
